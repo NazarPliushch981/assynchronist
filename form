@@ -1,0 +1,76 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+
+namespace AsyncEncryptWin
+{
+    public partial class Form1 : Form
+    {
+        int all = 0;
+        int ready = 0;
+
+        public Form1()
+        {
+            InitializeComponent();
+        }
+
+        private async void button1_Click(object sender, EventArgs e)
+        {
+            if (folderBrowserDialog1.ShowDialog() != DialogResult.OK)
+                return;
+
+            string path = folderBrowserDialog1.SelectedPath;
+
+            Stopwatch sw = new Stopwatch();
+            sw.Start();
+
+            string[] files = Directory.GetFiles(path, "*.txt", SearchOption.AllDirectories);
+
+            all = files.Length;
+            ready = 0;
+
+            TaskCompletionSource<bool> end = new TaskCompletionSource<bool>();
+
+            foreach (string file in files)
+            {
+                label1.Text = "Шифрується " + Path.GetFileName(file);
+
+                ThreadPool.QueueUserWorkItem(async x =>
+                {
+                    string text = File.ReadAllText(file);
+
+                    string enc = Encrypt(text);
+
+                    string newName = file.Replace(".txt", "_enc.txt");
+
+                    await File.WriteAllTextAsync(newName, enc);
+
+                    if (Interlocked.Increment(ref ready) == all)
+                        end.SetResult(true);
+                });
+            }
+
+            await end.Task;
+
+            sw.Stop();
+
+            label1.Text = "Готово. Файлів: " + all +
+                          " Час: " + sw.ElapsedMilliseconds + " мс";
+        }
+
+        string Encrypt(string s)
+        {
+            char[] c = s.ToCharArray();
+
+            for (int i = 0; i < c.Length; i++)
+            {
+                c[i] = (char)(c[i] + 3);
+            }
+
+            return new string(c);
+        }
+    }
+}
