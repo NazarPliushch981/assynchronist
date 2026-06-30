@@ -1,0 +1,77 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace AsyncEncrypt
+{
+    class Program
+    {
+        static int files = 0;
+        static int done = 0;
+
+        static async Task Main(string[] args)
+        {
+            Console.Write("Введіть шлях ");
+            string path = Console.ReadLine();
+
+            if (!Directory.Exists(path))
+            {
+                Console.WriteLine("Папкb нема");
+                return;
+            }
+
+            Stopwatch sw = new Stopwatch();
+            sw.Start();
+
+            string[] txt = Directory.GetFiles(path, "*.txt", SearchOption.AllDirectories);
+
+            files = txt.Length;
+
+            ManualResetEvent wait = new ManualResetEvent(false);
+
+            foreach (string file in txt)
+            {
+                Console.WriteLine("Почали шифрувати: " + Path.GetFileName(file));
+
+                ThreadPool.QueueUserWorkItem(async x =>
+                {
+                    string text = File.ReadAllText(file);
+
+                    string enc = Encrypt(text);
+
+                    string newFile = file.Replace(".txt", "_enc.txt");
+
+                    await File.WriteAllTextAsync(newFile, enc);
+
+                    if (Interlocked.Increment(ref done) == files)
+                        wait.Set();
+                });
+            }
+
+            wait.WaitOne();
+
+            sw.Stop();
+
+            Console.WriteLine();
+            Console.WriteLine("готово");
+            Console.WriteLine("Файлів: " + files);
+            Console.WriteLine("Час: " + sw.ElapsedMilliseconds + " мс");
+
+            Console.ReadKey();
+        }
+
+        static string Encrypt(string s)
+        {
+            char[] a = s.ToCharArray();
+
+            for (int i = 0; i < a.Length; i++)
+            {
+                a[i] = (char)(a[i] + 3);
+            }
+
+            return new string(a);
+        }
+    }
+}
