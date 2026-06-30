@@ -1,0 +1,24 @@
+private System.Windows.Forms.Button button1;
+private System.Windows.Forms.Label label1;
+private System.Windows.Forms.FolderBrowserDialog folderBrowserDialog1;
+//////////////////
+
+
+button1 = new Button();
+label1 = new Label();
+folderBrowserDialog1 = new FolderBrowserDialog();
+
+button1.Location = new System.Drawing.Point(30, 30);
+button1.Size = new System.Drawing.Size(180, 40);
+button1.Text = "Обрати папку";
+button1.Click += new EventHandler(button1_Click);
+
+label1.AutoSize = true;
+label1.Location = new System.Drawing.Point(30, 90);
+label1.Text = "Очікування...";
+
+Controls.Add(button1);
+Controls.Add(label1);
+
+Text = "Шифрування";
+ClientSize = new System.Drawing.Size(500, 180);
